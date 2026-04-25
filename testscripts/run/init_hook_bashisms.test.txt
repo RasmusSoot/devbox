@@ -1,0 +1,19 @@
+# Regression: bash-isms in init_hook (process substitution, [[ ]]) must
+# work under `devbox run`. Before the fix, the wrapper was sourced under
+# /bin/sh — dash on Debian/Ubuntu — which parse-errors on these.
+
+exec devbox run hello
+stdout 'hello bashisms_ok'
+
+-- devbox.json --
+{
+  "shell": {
+    "init_hook": [
+      "source <(echo 'export FOO=bashisms_ok')",
+      "[[ \"$FOO\" == \"bashisms_ok\" ]]"
+    ],
+    "scripts": {
+      "hello": "echo \"hello $FOO\""
+    }
+  }
+}

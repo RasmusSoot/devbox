@@ -24,8 +24,12 @@ func RunScript(projectDir, cmdWithArgs string, env map[string]string) error {
 		envPairs = append(envPairs, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	// Try to find sh in the PATH, if not, default to a well known absolute path.
-	shPath := cmdutil.GetPathOrDefault("sh", "/bin/sh")
+	// User init_hooks routinely use bash/zsh-isms (process substitution,
+	// `[[ ]]`, etc.). Routing the wrapper through /bin/sh causes parse
+	// errors on systems where /bin/sh resolves to dash (Debian/Ubuntu).
+	// Pin to bash so init_hook semantics don't depend on the host's
+	// /bin/sh resolution.
+	shPath := cmdutil.GetPathOrDefault("bash", "/bin/bash")
 	cmd := exec.Command(shPath, "-c", cmdWithArgs)
 	cmd.Env = envPairs
 	cmd.Dir = projectDir
